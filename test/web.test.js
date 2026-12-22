@@ -24,3 +24,8 @@ test('웹판 새 판: js 와 css 의 ?v= 가 sw.js 의 VERSION 과 같다', () =
   assert.ok(own.length >= 11, `찾은 파일이 너무 적음: ${own.length}`);
   assert.deepEqual(own.filter((file) => !file.endsWith(`?v=${version}`)), []);
 });
+
+test('화면 머리의 판 번호가 package.json 과 같다', () => {
+  const { version } = JSON.parse(read('package.json'));
+  assert.equal(read('index.html').match(/<span class="badge">v([\d.]+)<\/span>/)[1], version.split('.').slice(0, 2).join('.'));
+});
