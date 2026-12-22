@@ -148,9 +148,6 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-          $AE = [System.Windows.Automation.AutomationElement]
-          $keys = New-Object -ComObject WScript.Shell
           $work = 'C:\mdtest'
           New-Item -ItemType Directory -Force "$work\folder" | Out-Null
           [IO.File]::WriteAllText("$work\memo.md", "첫 줄`r`n")
@@ -164,32 +161,46 @@ jobs:
           ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: process.argv[2], userGesture: true, returnByValue: true } }));
           '@ | Set-Content cdp.mjs
           function Page($js) { node cdp.mjs $js }
-          function Where-Prop($prop, $value) { New-Object System.Windows.Automation.PropertyCondition($prop, $value) }
-          # 파일 창을 찾아 이름 칸을 채우고, 단추(또는 Enter 키)로 연다.
+          Add-Type @'
+          using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
+          public static class Win {
+            public delegate bool Each(IntPtr h, IntPtr l);
+            [DllImport("user32.dll")] static extern bool EnumWindows(Each c, IntPtr l);
+            [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr p, Each c, IntPtr l);
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll")] public static extern int GetDlgCtrlID(IntPtr h);
+            [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, string l);
+            [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+            public static string Kind(IntPtr h) { var s = new StringBuilder(200); GetClassName(h, s, 200); return s.ToString(); }
+            public static string Text(IntPtr h) { var s = new StringBuilder(300); GetWindowText(h, s, 300); return s.ToString(); }
+            public static List<IntPtr> Top() { var r = new List<IntPtr>(); EnumWindows((h, l) => { if (IsWindowVisible(h)) r.Add(h); return true; }, IntPtr.Zero); return r; }
+            public static List<IntPtr> Inside(IntPtr p) { var r = new List<IntPtr>(); EnumChildWindows(p, (h, l) => { r.Add(h); return true; }, IntPtr.Zero); return r; }
+          }
+          '@
+          # 파일 창을 찾아 이름 칸을 채우고, 「열기」 단추나 Enter 키로 연다.
           function Pick($path, $how) {
             foreach ($n in 1..30) {
               Start-Sleep -Milliseconds 500
-              $dialog = $null
-              foreach ($win in $AE::RootElement.FindAll('Children', (Where-Prop $AE::ClassNameProperty 'Chrome_WidgetWin_1'))) {
-                $dialog = $win.FindFirst('Children', (Where-Prop $AE::ClassNameProperty '#32770'))
-                if ($dialog) { break }
-              }
+              $dialog = [Win]::Top() | Where-Object { [Win]::Kind($_) -eq '#32770' } | Select-Object -First 1
               if (-not $dialog) { continue }
-              Start-Sleep -Milliseconds 800
-              $edits = $dialog.FindAll('Descendants', (Where-Prop $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::Edit)))
-              $edit = $edits | Where-Object { $_.Current.AutomationId -in '1148', '1152' } | Select-Object -First 1
-              if (-not $edit) { return "이름 칸 없음: $(($edits | ForEach-Object { $_.Current.AutomationId + '=' + $_.Current.Name }) -join ', ')" }
-              $edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($path)
+              Start-Sleep -Seconds 1
+              $parts = [Win]::Inside($dialog)
+              $edit = $parts | Where-Object { [Win]::Kind($_) -eq 'Edit' -and [Win]::GetDlgCtrlID($_) -in 1148, 1152 } | Select-Object -First 1
+              if (-not $edit) { return "이름 칸 없음: $(($parts | ForEach-Object { "$([Win]::Kind($_))#$([Win]::GetDlgCtrlID($_))" } | Select-Object -Unique) -join ' ')" }
+              [Win]::SendMessage($edit, 0x000C, [IntPtr]::Zero, $path) | Out-Null
               Start-Sleep -Milliseconds 500
-              $label = "창 「$($dialog.Current.Name)」"
-              if ($how -eq 'Enter') { $edit.SetFocus(); Start-Sleep -Milliseconds 300; $keys.SendKeys('{ENTER}') }
+              $label = "창 「$([Win]::Text($dialog))」 $how"
+              if ($how -eq 'Enter') { [Win]::PostMessage($edit, 0x0100, [IntPtr]13, [IntPtr]0x1C0001) | Out-Null }
               else {
-                $button = $dialog.FindFirst('Children', (Where-Prop $AE::AutomationIdProperty '1'))
-                $label += " 단추 「$($button.Current.Name)」"
-                $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+                $ok = $parts | Where-Object { [Win]::Kind($_) -eq 'Button' -and [Win]::GetDlgCtrlID($_) -eq 1 } | Select-Object -First 1
+                $label += " 「$([Win]::Text($ok))」"
+                [Win]::PostMessage($ok, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
               }
               Start-Sleep -Seconds 2
-              return $label
+              $left = @([Win]::Top() | Where-Object { [Win]::Kind($_) -eq '#32770' } | ForEach-Object { [Win]::Text($_) })
+              return $label + $(if ($left) { " (남은 창: $($left -join ', '))" })
             }
             return '창을 찾지 못함'
           }
