@@ -1400,12 +1400,15 @@ document.addEventListener('DOMContentLoaded', () => {
         case 'md': result = GijoExport.exportMarkdown(content, title); break;
         case 'html': result = await GijoExport.exportHtml(title); break;
         case 'pdf': result = await GijoExport.exportPdf(title); break;
-        case 'docx': result = await GijoExport.exportDocx(title); break;
+        case 'docx':
+          if (typeof window.HTMLToDOCX !== 'function') showToast('Word 변환 기능을 불러오는 중입니다…', 'info');
+          result = await GijoExport.exportDocx(title);
+          break;
         default: return;
       }
       if (result && result.ok === false) {
         showToast(result.reason === 'lib-missing'
-          ? 'Word 내보내기 기능을 불러오지 못했습니다.'
+          ? 'Word 변환 기능을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'
           : '내보낼 내용이 없습니다.', 'warning');
         return;
       }
@@ -1424,6 +1427,7 @@ document.addEventListener('DOMContentLoaded', () => {
     e.stopPropagation();
     const isOpen = exportMenu.classList.toggle('open');
     btnExportToggle.setAttribute('aria-expanded', String(isOpen));
+    if (isOpen) GijoExport.prepareDocx();
   });
 
   document.addEventListener('click', () => {

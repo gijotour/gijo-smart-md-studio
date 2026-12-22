@@ -92,9 +92,42 @@ const GijoExport = (() => {
     return { ok: true, viaPrint: true };
   }
 
+  // Word 변환 부품은 1.6MB 라 앱을 열 때 받지 않고 쓸 때 받는다(첫 화면이 그만큼 빨리 뜬다).
+  // 웹판은 서비스 워커가 뒤에서 미리 담아 두므로 인터넷이 없어도 된다.
+  const DOCX_SCRIPTS = ['vendor/html-to-docx/polyfills.js', 'vendor/html-to-docx/html-to-docx.browser.js'];
+  let docxReady = null;
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = src;
+      script.onload = resolve;
+      script.onerror = () => { script.remove(); reject(new Error(`불러오지 못함: ${src}`)); };
+      document.head.appendChild(script);
+    });
+  }
+
+  function loadDocxLib() {
+    if (!docxReady) {
+      docxReady = DOCX_SCRIPTS.reduce((before, src) => before.then(() => loadScript(src)), Promise.resolve());
+      docxReady.catch(() => { docxReady = null; }); // 다음에 누르면 다시 받는다
+    }
+    return docxReady;
+  }
+
+  /** 내보내기 메뉴를 열 때 미리 받아 둔다. 실패는 실제로 누를 때 알린다. */
+  function prepareDocx() {
+    loadDocxLib().catch(() => {});
+  }
+
   async function exportDocx(title) {
     const bodyHtml = getPreviewHtml();
     if (!bodyHtml.trim()) return { ok: false, reason: 'empty' };
+    try {
+      await loadDocxLib();
+    } catch (err) {
+      console.warn(err);
+    }
     if (typeof window.HTMLToDOCX !== 'function') {
       return { ok: false, reason: 'lib-missing' };
     }
@@ -112,7 +145,7 @@ const GijoExport = (() => {
 
   // downloadBlob is shared with app.js's backup export — the same
   // blob + <a download> mechanism every format here already uses.
-  return { exportMarkdown, exportHtml, exportPdf, exportDocx, downloadBlob };
+  return { exportMarkdown, exportHtml, exportPdf, exportDocx, prepareDocx, downloadBlob };
 })();
 
 window.GijoExport = GijoExport;
