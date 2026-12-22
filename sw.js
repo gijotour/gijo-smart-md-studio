@@ -1,7 +1,7 @@
 // GIJO Smart MD Studio 웹판 서비스 워커.
 // 한 번 열면 인터넷 없이도 다시 열리게 앱 파일을 기기에 담아 둔다.
 // 문서 내용은 여기서 다루지 않는다(문서는 브라우저 저장소에만 있다). 바깥 주소로는 아무것도 보내지 않는다.
-// 파일을 바꿔 배포할 때 VERSION 을 올리면 예전 캐시가 정리된다.
+// 파일을 바꿔 배포할 때 VERSION 을 올리면 예전 캐시가 정리된다. index.html 의 ?v= 도 같은 숫자로 올린다(npm test 가 본다).
 const VERSION = 'v9';
 const CACHE = 'mdstudio-web-' + VERSION;
 const ASSETS = [
