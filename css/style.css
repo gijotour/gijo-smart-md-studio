@@ -79,7 +79,8 @@ body {
 /* IndexedDB unavailable — degrade to v1.0 single-document mode rather than
    show a document-library UI that can't actually persist anything. */
 .storage-unavailable .doc-sidebar,
-.storage-unavailable #btn-sidebar-toggle {
+.storage-unavailable #btn-sidebar-toggle,
+.storage-unavailable #btn-open-outline {
   display: none;
 }
 
@@ -106,17 +107,6 @@ body {
   justify-content: center;
 }
 
-.sidebar-section-label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 4px 0;
-  font-size: 0.78rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--text-secondary);
-}
 
 .document-list {
   display: flex;
@@ -984,6 +974,11 @@ textarea:focus-visible,
     border-right: none;
     border-bottom: 1px solid var(--border-color);
   }
+
+  /* 위아래로 나뉜 낮은 창에서는 찾기 줄이 편집 칸을 다 차지한다. 찾는 동안 편집 쪽을 넓힌다. */
+  .split-pane:not(.editor-only):not(.word-mode) .editor-area:has(.find-bar:not([hidden])) {
+    flex: 3;
+  }
 }
 
 @media (max-width: 640px) {
@@ -1333,8 +1328,7 @@ textarea:focus-visible,
 .sidebar-folder-open-btn[hidden],
 .sidebar-reopen-btn[hidden],
 .folder-unsupported-hint[hidden],
-.sidebar-tabs[hidden],
-.sidebar-section-label[hidden],
+.sidebar-tab[hidden],
 .sidebar-pane[hidden],
 .folder-empty-state[hidden],
 .folder-empty-btn[hidden],
@@ -1380,9 +1374,9 @@ textarea:focus-visible,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   min-height: 36px;
-  padding: 6px 8px;
+  padding: 6px 4px;
   border: none;
   border-radius: 6px;
   background: transparent;
@@ -1390,6 +1384,7 @@ textarea:focus-visible,
   font: inherit;
   font-size: 0.82rem;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
@@ -1951,6 +1946,218 @@ textarea:focus-visible,
 }
 
 /* Phone / Narrow Viewport Layout (<= 720px) */
+/* 찾기·바꾸기 (js/find.js) */
+.pane-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pane-tools {
+  display: flex;
+  gap: 4px;
+  margin: -4px 10px -4px auto;
+  flex-shrink: 0;
+}
+
+.pane-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 3px 9px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.pane-tool:hover {
+  border-color: var(--border-focus);
+}
+
+.char-count {
+  flex-shrink: 0;
+}
+
+.find-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 8px 12px;
+  background-color: var(--bg-card);
+  border-bottom: 1px solid var(--border-color);
+  z-index: 3;
+}
+
+/* 워드 문서 모드에서는 편집 칸을 담은 바깥이 스크롤된다. 찾기 줄이 따라 올라가지 않게 붙들어 둔다.
+   바깥의 위쪽 여백(30px)만큼 더 올려야 그 틈으로 글이 비치지 않는다. */
+.split-pane.word-mode .find-bar {
+  position: sticky;
+  top: -30px;
+}
+
+.find-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.find-bar[hidden],
+.find-row[hidden],
+.find-btn[hidden] {
+  display: none;
+}
+
+.find-field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.find-input {
+  width: 100%;
+  height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.88rem;
+}
+
+#find-input {
+  padding-right: 84px;
+}
+
+.find-input.no-match {
+  border-color: var(--warning-color);
+}
+
+.find-count {
+  position: absolute;
+  top: 0;
+  right: 10px;
+  line-height: 32px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.find-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.84rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.find-btn:hover:not(:disabled) {
+  background-color: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.find-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.find-btn[aria-pressed="true"] {
+  background-color: var(--accent-primary);
+  color: #ffffff;
+}
+
+.find-mode[aria-expanded="true"] i {
+  transform: rotate(90deg);
+}
+
+.find-word {
+  padding: 0 10px;
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+
+/* 바꿀 말 칸이 찾을 말 칸과 같은 자리에서 시작하게 */
+#replace-row {
+  padding-left: 36px;
+}
+
+/* 편집 칸 위에 같은 글을 투명하게 겹쳐 두고 찾은 자리만 칠한다. */
+.find-layer {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.find-copy {
+  position: relative;
+  color: transparent;
+}
+
+.find-layer ::highlight(gijo-find) {
+  background-color: rgba(250, 204, 21, 0.38);
+}
+
+.find-current {
+  position: absolute;
+  border-radius: 3px;
+  background-color: rgba(249, 115, 22, 0.42);
+  box-shadow: 0 0 0 2px #f97316;
+}
+
+/* 목차 (js/outline.js) */
+.outline-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.outline-item {
+  flex-shrink: 0;
+  padding: 7px 8px 7px calc(8px + var(--depth, 0) * 14px);
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.outline-item:hover {
+  background-color: var(--bg-tertiary);
+}
+
+.outline-empty {
+  padding: 14px 8px;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
 @media (max-width: 720px) {
   html,
   body {
@@ -2229,6 +2436,53 @@ textarea:focus-visible,
   .pane-header {
     padding: 6px 12px;
     font-size: 0.76rem;
+  }
+
+  .pane-tools {
+    margin: 0 8px 0 auto;
+  }
+
+  .pane-tool {
+    min-height: 34px;
+    padding: 4px 10px;
+  }
+
+  .find-bar {
+    padding: 6px 8px;
+  }
+
+  /* 글자가 16px 보다 작으면 아이폰이 칸을 누를 때 화면을 확대한다. */
+  .find-input {
+    height: 38px;
+    font-size: 16px;
+  }
+
+  .find-count {
+    line-height: 38px;
+  }
+
+  #find-input {
+    padding-right: 64px;
+  }
+
+  .find-btn {
+    height: 38px;
+    min-width: 34px;
+    padding: 0 4px;
+  }
+
+  .find-word {
+    padding: 0 9px;
+  }
+
+  #replace-row {
+    padding-left: 0;
+  }
+
+  .outline-item {
+    padding-top: 11px;
+    padding-bottom: 11px;
+    font-size: 0.92rem;
   }
 
   .editor-textarea,

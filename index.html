@@ -140,8 +140,10 @@
           <button type="button" id="tab-folder" class="sidebar-tab" role="tab" aria-selected="false" aria-controls="sidebar-folder-pane">
             <i class="fa-solid fa-folder-tree"></i> 폴더
           </button>
+          <button type="button" id="tab-outline" class="sidebar-tab" role="tab" aria-selected="false" aria-controls="sidebar-outline-pane">
+            <i class="fa-solid fa-list"></i> 목차
+          </button>
         </div>
-        <div id="sidebar-library-label" class="sidebar-section-label" hidden><i class="fa-solid fa-folder-open"></i> 문서함</div>
 
         <div id="sidebar-library-pane" class="sidebar-pane" role="tabpanel" aria-labelledby="tab-library">
           <div class="sidebar-search">
@@ -224,6 +226,10 @@
           </div>
         </div>
 
+        <div id="sidebar-outline-pane" class="sidebar-pane" role="tabpanel" aria-labelledby="tab-outline" hidden>
+          <nav id="outline-list" class="outline-list" aria-label="문서 목차"></nav>
+        </div>
+
         <div class="sidebar-footer">
           <button id="btn-export-folder" class="sidebar-action" title="파일과 연결되지 않은 문서함 문서를 폴더에 .md 파일로 내보내기">
             <i class="fa-solid fa-folder-plus"></i> 문서함을 폴더로 내보내기
@@ -303,8 +309,33 @@
         <!-- Left: Editor Area -->
         <div class="editor-area">
           <div class="pane-header">
-            <span><i class="fa-solid fa-pen-to-square"></i> 편집기 (Markdown)</span>
+            <span class="pane-title"><i class="fa-solid fa-pen-to-square"></i> 편집기 (Markdown)</span>
+            <span class="pane-tools">
+              <button type="button" id="btn-open-find" class="pane-tool" title="찾기·바꾸기 (Ctrl+F)"><i class="fa-solid fa-magnifying-glass"></i> 찾기</button>
+              <button type="button" id="btn-open-outline" class="pane-tool" title="제목 목록에서 골라 바로 가기"><i class="fa-solid fa-list"></i> 목차</button>
+            </span>
             <span class="char-count" id="char-count">0 자</span>
+          </div>
+          <div id="find-bar" class="find-bar" role="search" aria-label="문서 안에서 찾기" hidden>
+            <div class="find-row">
+              <button type="button" id="btn-find-mode" class="find-btn find-mode" title="바꾸기 펼치기" aria-label="바꾸기" aria-expanded="false" aria-controls="replace-row"><i class="fa-solid fa-chevron-right"></i></button>
+              <span class="find-field">
+                <input type="text" id="find-input" class="find-input" placeholder="찾을 말" aria-label="찾을 말" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false">
+                <span id="find-count" class="find-count" role="status"></span>
+              </span>
+              <button type="button" id="btn-find-case" class="find-btn" title="대소문자 구분" aria-label="대소문자 구분" aria-pressed="false">Aa</button>
+              <button type="button" id="btn-find-prev" class="find-btn" title="이전 (Shift+Enter)" aria-label="이전 찾기"><i class="fa-solid fa-arrow-up"></i></button>
+              <button type="button" id="btn-find-next" class="find-btn" title="다음 (Enter)" aria-label="다음 찾기"><i class="fa-solid fa-arrow-down"></i></button>
+              <button type="button" id="btn-find-close" class="find-btn" title="닫기 (Esc)" aria-label="찾기 닫기"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="find-row" id="replace-row" hidden>
+              <span class="find-field">
+                <input type="text" id="replace-input" class="find-input" placeholder="바꿀 말" aria-label="바꿀 말" autocomplete="off" autocapitalize="off" spellcheck="false">
+              </span>
+              <button type="button" id="btn-replace" class="find-btn find-word">바꾸기</button>
+              <button type="button" id="btn-replace-all" class="find-btn find-word">모두 바꾸기</button>
+              <button type="button" id="btn-replace-undo" class="find-btn find-word" title="방금 바꾼 것 되돌리기 (Ctrl+Z)" hidden>되돌리기</button>
+            </div>
           </div>
           <textarea id="editor" class="editor-textarea" placeholder="여기에 내용을 입력하거나 스크린샷을 Ctrl+V 로 붙여넣으세요..."></textarea>
           <div class="drop-overlay" id="drop-overlay">
@@ -385,6 +416,8 @@
   <script src="js/files.js"></script>
   <script src="js/export.js"></script>
   <script src="js/annotate.js"></script>
+  <script src="js/find.js"></script>
+  <script src="js/outline.js"></script>
   <script src="js/app.js"></script>
   <script src="js/web.js"></script>
 </body>

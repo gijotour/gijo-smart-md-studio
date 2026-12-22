@@ -61,8 +61,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnReopenFolder = document.getElementById('btn-reopen-folder');
   const reopenFolderLabel = document.getElementById('reopen-folder-label');
   const folderUnsupportedHint = document.getElementById('folder-unsupported-hint');
-  const sidebarTabs = document.getElementById('sidebar-tabs');
-  const sidebarLibraryLabel = document.getElementById('sidebar-library-label');
+  const tabOutline = document.getElementById('tab-outline');
+  const sidebarOutlinePane = document.getElementById('sidebar-outline-pane');
   const tabLibrary = document.getElementById('tab-library');
   const tabFolder = document.getElementById('tab-folder');
   const sidebarLibraryPane = document.getElementById('sidebar-library-pane');
@@ -181,13 +181,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (statusImageCount) statusImageCount.textContent = `그림 ${count}개`;
 
     resolvePreviewRelativeImages();
+    finder.refresh();
+    outline.refresh();
   }
 
-  editor.addEventListener('input', () => {
+  function commitEdit() {
     updatePreview();
     markCurrentContentChanged();
     scheduleAutoSave();
-  });
+  }
+
+  editor.addEventListener('input', commitEdit);
   docTitleInput.addEventListener('input', () => { scheduleAutoSave(); });
 
   // --- 3. Document Persistence (IndexedDB library, with a single-document
@@ -1467,6 +1471,12 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (key === 's') {
       e.preventDefault();
       triggerSaveShortcut();
+    } else if ((key === 'f' || (key === 'h' && e.ctrlKey)) && !document.querySelector('.modal-overlay.open')) {
+      // 찾을 말 칸에서 Ctrl+F 를 한 번 더 누르면 브라우저의 찾기가 열린다(미리보기 쪽에서 찾을 때).
+      // macOS 의 Cmd+H 는 창 숨기기라 건드리지 않는다.
+      if (key === 'f' && finder.isFocused()) return;
+      e.preventDefault();
+      finder.open({ replace: key === 'h' });
     }
   });
 
@@ -2188,16 +2198,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function setSidebarTab(tab) {
     const folderSupported = !!(window.GijoFiles && GijoFiles.isFolderSupported());
-    activeSidebarTab = (tab === 'folder' && folderSupported) ? 'folder' : 'library';
+    activeSidebarTab = tab === 'folder' && !folderSupported ? 'library' : tab;
 
-    const isFolder = activeSidebarTab === 'folder';
-    tabLibrary.classList.toggle('active', !isFolder);
-    tabLibrary.setAttribute('aria-selected', String(!isFolder));
-    tabFolder.classList.toggle('active', isFolder);
-    tabFolder.setAttribute('aria-selected', String(isFolder));
-
-    sidebarLibraryPane.hidden = isFolder;
-    sidebarFolderPane.hidden = !isFolder;
+    [
+      ['library', tabLibrary, sidebarLibraryPane],
+      ['folder', tabFolder, sidebarFolderPane],
+      ['outline', tabOutline, sidebarOutlinePane],
+    ].forEach(([name, tabEl, paneEl]) => {
+      const isActive = name === activeSidebarTab;
+      tabEl.classList.toggle('active', isActive);
+      tabEl.setAttribute('aria-selected', String(isActive));
+      paneEl.hidden = !isActive;
+    });
+    outline.refresh({ now: true });
   }
 
   function updateFolderFeatureUI() {
@@ -2205,14 +2218,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     btnOpenFolder.hidden = !folderSupported;
     btnExportFolder.hidden = !folderSupported;
-    sidebarTabs.hidden = !folderSupported;
-    sidebarLibraryLabel.hidden = folderSupported;
+    tabFolder.hidden = !folderSupported;
     folderUnsupportedHint.hidden = folderSupported;
 
     if (!folderSupported) {
       btnReopenFolder.hidden = true;
       btnFolderEmptyReopen.hidden = true;
-      setSidebarTab('library');
+      if (activeSidebarTab === 'folder') setSidebarTab('library');
       return;
     }
 
@@ -2751,6 +2763,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   tabLibrary.addEventListener('click', () => setSidebarTab('library'));
   tabFolder.addEventListener('click', () => setSidebarTab('folder'));
+  tabOutline.addEventListener('click', () => setSidebarTab('outline'));
   btnOpenFolder.addEventListener('click', () => handleOpenFolder());
   btnFolderEmptyOpen.addEventListener('click', () => handleOpenFolder());
   btnReopenFolder.addEventListener('click', () => handleReopenFolder());
@@ -2848,6 +2861,43 @@ document.addEventListener('DOMContentLoaded', () => {
     if (splitViewActive()) syncScroll(preview, editor);
   });
 
+  // --- 10c. 찾기·바꾸기와 목차 (js/find.js · js/outline.js) ---
+  const finder = GijoFind.attach({
+    editor,
+    scroller: splitPane,
+    docKey: () => currentDocId,
+    onOpen: () => { if (isMobileLayout()) setMobileView('write'); },
+    onEdit: commitEdit,
+  });
+
+  const outline = GijoOutline.attach({
+    list: document.getElementById('outline-list'),
+    getText: () => editor.value,
+    isShown: () => activeSidebarTab === 'outline',
+    onJump: jumpToHeading,
+  });
+
+  // 두 칸을 각각 그 제목으로 옮긴다. 비율로 맞추는 스크롤(10b)에 맡기면 그림이 든 문서에서 엉뚱한 곳이 나온다.
+  function jumpToHeading(items, index) {
+    const { start } = items[index];
+    const heading = GijoOutline.headingInPreview(preview, items, index);
+    if (window.innerWidth <= SIDEBAR_AUTO_COLLAPSE_WIDTH) setSidebarCollapsed(true); // 서랍이 글을 덮는 폭
+    syncingScroll = true;
+    if (!isMobileLayout() || mobileView === 'write') {
+      editor.setSelectionRange(start, start);
+      if (!window.matchMedia('(pointer: coarse)').matches) editor.focus({ preventScroll: true });
+      finder.scrollToLine(start);
+    }
+    if (heading) preview.scrollTop += heading.getBoundingClientRect().top - preview.getBoundingClientRect().top - 12;
+    requestAnimationFrame(() => requestAnimationFrame(() => { syncingScroll = false; }));
+  }
+
+  document.getElementById('btn-open-find').addEventListener('click', () => finder.open());
+  document.getElementById('btn-open-outline').addEventListener('click', () => {
+    setSidebarCollapsed(false);
+    setSidebarTab('outline');
+  });
+
   // --- 11. Theme Toggle ---
   btnThemeToggle.addEventListener('click', () => {
     const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
@@ -2910,6 +2960,9 @@ document.addEventListener('DOMContentLoaded', () => {
         case 'export-docx': handleExport('docx'); break;
         case 'word-mode': btnViewWord.click(); break;
         case 'toggle-view': btnToggleView.click(); break;
+        case 'find': finder.open(); break;
+        case 'replace': finder.open({ replace: true }); break;
+        case 'outline': document.getElementById('btn-open-outline').click(); break;
       }
     });
   }

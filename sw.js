@@ -18,6 +18,8 @@ const ASSETS = [
   "js/app.js",
   "js/export.js",
   "js/files.js",
+  "js/find.js",
+  "js/outline.js",
   "js/storage.js",
   "js/templates.js",
   "js/web.js",

@@ -126,7 +126,11 @@ function createWindow() {
         { label: '잘라내기', role: 'cut' },
         { label: '복사', role: 'copy' },
         { label: '붙여넣기', role: 'paste' },
-        { label: '전체 선택', role: 'selectAll' }
+        { label: '전체 선택', role: 'selectAll' },
+        { type: 'separator' },
+        { label: '찾기', accelerator: 'CmdOrCtrl+F', click: () => sendCommand('find') },
+        // macOS 에서 Cmd+H 는 창 숨기기다.
+        { label: '바꾸기', accelerator: process.platform === 'darwin' ? 'Cmd+Alt+F' : 'Ctrl+H', click: () => sendCommand('replace') }
       ]
     },
     {
@@ -134,6 +138,7 @@ function createWindow() {
       submenu: [
         { label: '워드 문서 모드', click: () => sendCommand('word-mode') },
         { label: '나란히 보기 (분할 뷰)', click: () => sendCommand('toggle-view') },
+        { label: '목차', click: () => sendCommand('outline') },
         { type: 'separator' },
         { label: '화면 확대', role: 'zoomIn' },
         { label: '화면 축소', role: 'zoomOut' },

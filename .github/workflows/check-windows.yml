@@ -30,6 +30,8 @@ jobs:
 
       - run: npm ci
 
+      - run: npm test
+
       - name: 설치 파일 만들기
         run: npm run build:win
 
