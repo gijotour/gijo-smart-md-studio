@@ -6,7 +6,7 @@
 
 ![Version](https://img.shields.io/badge/version-2.1.3-blue.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
-![Electron](https://img.shields.io/badge/Electron-33.x-47848F.svg)
+![Electron](https://img.shields.io/badge/Electron-45.x-47848F.svg)
 
 > **GIJO Smart MD Studio**는 워드(MS Word)처럼 편리하게 문서와 스크린샷 이미지를 작성하고, 클릭 한 번으로 이미지가 내장(Base64)된 단일 마크다운(.md) 파일로 변환/수출해 주는 전용 웹 & 데스크톱 애플리케이션입니다. 모든 라이브러리를 로컬에 내장(vendored)하고 있어 인터넷 연결 없이도 완전히 동작합니다.
 
