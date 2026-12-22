@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { textRanges, findAll, applyEdits } = require('../js/find.js');
+const { textRanges, textLength, findAll, applyEdits } = require('../js/find.js');
 
 const IMAGE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUg/abc+ABC==';
 
@@ -72,4 +72,11 @@ test('되돌리기: 하나씩 바꾼 것을 거꾸로 되돌린다', () => {
   assert.equal(text, '다라 나 다라 나 다라');
   while (steps.length) text = applyEdits(text, steps.pop()).text;
   assert.equal(text, '가 나 가 나 가');
+});
+
+test('글자 수: 그림 데이터는 세지 않는다', () => {
+  assert.equal(textLength(''), 0);
+  assert.equal(textLength('가나 다\n라'), 6);
+  assert.equal(textLength(`가![그림](${IMAGE})나`), '가![그림]()나'.length);
+  assert.equal(textLength(`${IMAGE} ${IMAGE}`), 1);
 });

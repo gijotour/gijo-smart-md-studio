@@ -265,6 +265,7 @@ body {
 .brand-icon {
   width: 34px;
   height: 34px;
+  border-radius: 8px;
   object-fit: contain;
 }
 
@@ -402,6 +403,7 @@ body {
 }
 
 .template-label {
+  white-space: nowrap;
   color: var(--text-secondary);
   font-weight: 600;
   display: flex;
@@ -456,7 +458,40 @@ body {
   overflow-x: auto;
 }
 
-.toolbar-group {
+/* 좁은 창에서 글자가 세로로 꺾이지 않게 줄이지 않는다. 대신 자리가 모자라면 안내 글, 단추 글자 차례로 접는다.
+   막대 폭은 사이드바를 여닫을 때도 달라져서 창 폭이 아니라 막대 폭을 본다. */
+.editor-toolbar {
+  container: editor-toolbar / inline-size;
+}
+
+.editor-toolbar > * {
+  flex-shrink: 0;
+}
+
+@container editor-toolbar (max-width: 1240px) {
+  .editor-toolbar .paste-hint {
+    display: none;
+  }
+}
+
+@container editor-toolbar (max-width: 900px) {
+  .editor-toolbar .tb-label {
+    display: none;
+  }
+}
+
+@container editor-toolbar (max-width: 680px) {
+  .editor-toolbar .toolbar-divider {
+    display: none;
+  }
+
+  .editor-toolbar .tb-btn {
+    padding-inline: 8px;
+  }
+}
+
+.toolbar-group,
+.toolbar-right {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -477,6 +512,7 @@ body {
   border-radius: 6px;
   cursor: pointer;
   font-size: 0.9rem;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -500,6 +536,7 @@ body {
   padding: 4px 10px;
   border-radius: 6px;
   margin-left: 10px;
+  white-space: nowrap;
 }
 
 .toolbar-right {

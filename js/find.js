@@ -29,6 +29,9 @@ const GijoFind = (() => {
     return ranges;
   }
 
+  /** 사람이 쓴 글자 수. 그림 데이터는 세지 않는다. */
+  const textLength = (text) => textRanges(text).reduce((sum, [from, to]) => sum + to - from, 0);
+
   /** query 가 나오는 자리(시작 위치) 목록. */
   function findAll(text, query, { matchCase = false, ranges = textRanges(text) } = {}) {
     if (!query) return [];
@@ -432,7 +435,7 @@ const GijoFind = (() => {
     return { open, close, refresh, scrollToLine, isFocused: () => document.activeElement === input };
   }
 
-  return { attach, textRanges, findAll, applyEdits, topOfLine };
+  return { attach, textRanges, textLength, findAll, applyEdits, topOfLine };
 })();
 
 if (typeof window !== 'undefined') window.GijoFind = GijoFind;

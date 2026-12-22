@@ -25,8 +25,8 @@
   <script src="vendor/marked/marked.js"></script>
   <script src="vendor/dompurify/purify.min.js"></script>
 
-  <link rel="stylesheet" href="css/style.css?v=9">
-  <link rel="stylesheet" href="css/print.css?v=9" media="print">
+  <link rel="stylesheet" href="css/style.css?v=10">
+  <link rel="stylesheet" href="css/print.css?v=10" media="print">
   <link rel="icon" href="assets/logo.png">
   <!-- 웹판: 홈 화면에 추가(설치)와 오프라인 실행. 데스크톱 앱에서는 쓰이지 않는다. -->
   <link rel="manifest" href="manifest.json">
@@ -278,18 +278,18 @@
         </div>
         <div class="toolbar-divider"></div>
         <div class="toolbar-group">
-          <label for="image-file-input" class="tb-btn" title="이미지 파일 첨부">
-            <i class="fa-solid fa-image"></i> 이미지 선택
+          <label for="image-file-input" class="tb-btn" title="이미지 파일 첨부" aria-label="이미지 선택">
+            <i class="fa-solid fa-image"></i> <span class="tb-label">이미지 선택</span>
           </label>
           <input type="file" id="image-file-input" accept="image/*" multiple style="display: none;">
           <span class="paste-hint"><i class="fa-regular fa-clipboard"></i> 캡처 후 <b>Ctrl+V</b>로 바로 붙여넣기 지원</span>
         </div>
         <div class="toolbar-right">
-          <button id="btn-view-word" class="tb-btn" title="MS Word 스타일 용지 문서 편집 모드">
-            <i class="fa-solid fa-file-lines"></i> 워드 문서 모드
+          <button id="btn-view-word" class="tb-btn" title="MS Word 스타일 용지 문서 편집 모드" aria-label="워드 문서 모드">
+            <i class="fa-solid fa-file-lines"></i> <span class="tb-label">워드 문서 모드</span>
           </button>
-          <button id="btn-toggle-view" class="tb-btn active" title="나란히 보기 / 편집 전용">
-            <i class="fa-solid fa-columns"></i> 분할 뷰
+          <button id="btn-toggle-view" class="tb-btn active" title="나란히 보기 / 편집 전용" aria-label="분할 뷰">
+            <i class="fa-solid fa-columns"></i> <span class="tb-label">분할 뷰</span>
           </button>
         </div>
       </div>
@@ -412,14 +412,14 @@
   </div>
 
   <!-- ?v= 는 sw.js 의 VERSION 과 같은 숫자. 새 화면이 브라우저가 기억해 둔 옛 파일(10분)과 섞이지 않게 한다. -->
-  <script src="js/templates.js?v=9"></script>
-  <script src="js/storage.js?v=9"></script>
-  <script src="js/files.js?v=9"></script>
-  <script src="js/export.js?v=9"></script>
-  <script src="js/annotate.js?v=9"></script>
-  <script src="js/find.js?v=9"></script>
-  <script src="js/outline.js?v=9"></script>
-  <script src="js/app.js?v=9"></script>
-  <script src="js/web.js?v=9"></script>
+  <script src="js/templates.js?v=10"></script>
+  <script src="js/storage.js?v=10"></script>
+  <script src="js/files.js?v=10"></script>
+  <script src="js/export.js?v=10"></script>
+  <script src="js/annotate.js?v=10"></script>
+  <script src="js/find.js?v=10"></script>
+  <script src="js/outline.js?v=10"></script>
+  <script src="js/app.js?v=10"></script>
+  <script src="js/web.js?v=10"></script>
 </body>
 </html>

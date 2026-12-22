@@ -168,8 +168,8 @@ document.addEventListener('DOMContentLoaded', () => {
       preview.innerText = text;
     }
 
-    const charLen = text.length;
-    const lineLen = charLen === 0 ? 0 : text.split('\n').length;
+    const charLen = GijoFind.textLength(text);
+    const lineLen = text.length === 0 ? 0 : text.split('\n').length;
     charCount.textContent = `${charLen.toLocaleString()} 자`;
 
     const imgMatches = text.match(/!\[.*?\]\(data:image\/.*?;base64,.*?\)|!\[.*?\]\(.*?\)/g);
@@ -920,7 +920,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       const sizeStr = formatSizeKb(getDocByteSize(doc));
-      const charLen = (doc.content || '').length;
+      const charLen = GijoFind.textLength(doc.content || '');
       const imgCnt = typeof doc.imageCount === 'number' ? doc.imageCount : 0;
       const metaText = `${sizeStr} · 그림 ${imgCnt}개 · ${charLen.toLocaleString()}자 · ${formatRelativeTime(doc.updatedAt)}`;
       const metaEl = document.createElement('div');
