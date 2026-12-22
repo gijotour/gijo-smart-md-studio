@@ -127,3 +127,77 @@ jobs:
             dist/*.exe
             dist/latest.yml
           retention-days: 7
+
+  # 이 작업 가지에서 한 번만 돌리는 확인. 결과를 본 뒤 지운다.
+  files-once:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: 윈도우 파일 창으로 열고, 고치고, 저장하기
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $keys = New-Object -ComObject WScript.Shell
+          $work = 'C:\mdtest'
+          New-Item -ItemType Directory -Force "$work\folder" | Out-Null
+          [IO.File]::WriteAllText("$work\memo.md", "첫 줄`r`n")
+          [IO.File]::WriteAllText("$work\folder\하나.md", "# 하나`n")
+          @'
+          const list = await (await fetch('http://127.0.0.1:9333/json/list')).json();
+          const ws = new WebSocket(list.find((p) => p.type === 'page').webSocketDebuggerUrl);
+          await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
+          ws.onmessage = (m) => { const d = JSON.parse(m.data); console.log(JSON.stringify(d.result?.result?.value ?? d.result ?? d.error)); process.exit(0); };
+          ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: process.argv[2], userGesture: true, returnByValue: true } }));
+          '@ | Set-Content cdp.mjs
+          function Page($js) { node cdp.mjs $js }
+          function Pick($titles, $path) {
+            foreach ($n in 1..20) {
+              Start-Sleep -Milliseconds 700
+              foreach ($t in $titles) {
+                if ($keys.AppActivate($t)) {
+                  Start-Sleep -Milliseconds 900
+                  $keys.SendKeys($path); Start-Sleep -Milliseconds 900; $keys.SendKeys('{ENTER}'); Start-Sleep -Seconds 2
+                  if ($keys.AppActivate($t)) { $keys.SendKeys('{ENTER}'); Start-Sleep -Seconds 1 }
+                  return "창 「$t」"
+                }
+              }
+            }
+            $open = (Get-Process | Where-Object MainWindowTitle | ForEach-Object { "$($_.ProcessName)=$($_.MainWindowTitle)" }) -join ' / '
+            return "창을 찾지 못함: $open"
+          }
+          function Start-Studio {
+            Start-Process node_modules/electron/dist/electron.exe -ArgumentList '.', '--remote-debugging-port=9333', '--remote-allow-origins=*'
+            foreach ($n in 1..40) { Start-Sleep -Milliseconds 700; try { if ((Page "!!document.querySelector('#editor')") -eq 'true') { break } } catch { } }
+            Start-Sleep -Seconds 1
+          }
+          Start-Studio
+          Write-Host "판 $(Page 'navigator.userAgent.match(/Electron.[0-9.]+/)[0]')"
+          Page "document.querySelector('#btn-open-file').click()" | Out-Null
+          Write-Host "파일 $(Pick @('Open', '열기') "$work\memo.md")"
+          Write-Host "연 내용 $(Page "document.querySelector('#editor').value")"
+          Page "(() => { const e = document.querySelector('#editor'); e.value += '더한 줄'; e.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#btn-save-file').click(); })()" | Out-Null
+          Start-Sleep -Seconds 2
+          $saved = [IO.File]::ReadAllText("$work\memo.md")
+          Write-Host "저장된 파일 $($saved | ConvertTo-Json)"
+          Page "document.querySelector('#btn-open-folder').click()" | Out-Null
+          Write-Host "폴더 $(Pick @('Select where this site can save changes', 'Select Folder', '폴더 선택') "$work\folder")"
+          $folder = Page "document.querySelector('#folder-active-view').innerText"
+          Write-Host "폴더 목록 $folder"
+          Start-Sleep -Seconds 2
+          Page 'window.close()' 2>$null | Out-Null
+          Start-Sleep -Seconds 3
+          Get-Process electron -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
+          Start-Studio
+          Page "document.querySelector('#btn-reopen-folder').click()" | Out-Null
+          Start-Sleep -Seconds 2
+          $again = Page "document.querySelector('#folder-active-view').innerText"
+          Write-Host "껐다 켠 뒤 지난 폴더 $again"
+          Get-Process electron -ErrorAction SilentlyContinue | Stop-Process -Force
+          if ($saved -ne "첫 줄`r`n더한 줄") { throw '저장한 내용이 다름' }
+          if ($folder -notmatch '하나.md' -or $again -notmatch '하나.md') { throw '폴더가 열리지 않음' }
