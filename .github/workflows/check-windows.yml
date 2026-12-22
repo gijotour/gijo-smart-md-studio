@@ -138,6 +138,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - run: node node_modules/electron/install.js
       - name: 윈도우 파일 창으로 열고, 고치고, 저장하기
         shell: pwsh
         run: |
