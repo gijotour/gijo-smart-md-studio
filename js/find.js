@@ -61,14 +61,34 @@ const GijoFind = (() => {
   const COPIED_STYLES = [
     'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontStretch', 'fontVariant', 'fontFeatureSettings',
     'letterSpacing', 'wordSpacing', 'tabSize', 'textIndent', 'textTransform', 'textAlign', 'direction',
-    'whiteSpace', 'overflowWrap', 'wordBreak', 'lineBreak', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
+    'whiteSpace', 'overflowWrap', 'wordBreak', 'lineBreak', 'paddingTop', 'paddingBottom',
   ];
+
+  /**
+   * 아이폰·아이패드의 글 칸에는 스타일에 나타나지 않는 안쪽 여백이 좌우 3px 씩 더 있어, 같은 폭에서도 글이 먼저 꺾인다.
+   * 두 글자가 겨우 들어가는 글 칸을 만들어 꺾이는지로 가린다.
+   */
+  let hiddenPadding = null;
+  function measureHiddenPadding() {
+    if (hiddenPadding === null) {
+      const probe = document.createElement('textarea');
+      probe.style.cssText = 'position:absolute;visibility:hidden;box-sizing:content-box;width:2.2ch;height:0;min-height:0;'
+        + 'padding:0;border:0;overflow:hidden;font:10px/10px monospace;white-space:pre-wrap;overflow-wrap:anywhere';
+      probe.value = '00';
+      document.body.appendChild(probe);
+      hiddenPadding = probe.scrollHeight > 15 ? 3 : 0;
+      probe.remove();
+    }
+    return hiddenPadding;
+  }
 
   function matchEditorStyle(el, editor) {
     const style = getComputedStyle(editor);
     COPIED_STYLES.forEach((name) => { el.style[name] = style[name]; });
     // 줄 높이는 px 이 아니라 배수로 옮긴다. px 로 옮기면 글자 크기에 따라 한 줄에 1/64px 씩 밀려, 긴 문서에서 몇 줄이 어긋난다.
     el.style.lineHeight = parseFloat(style.lineHeight) / parseFloat(style.fontSize) || style.lineHeight;
+    el.style.paddingLeft = `${parseFloat(style.paddingLeft) + measureHiddenPadding()}px`;
+    el.style.paddingRight = `${parseFloat(style.paddingRight) + measureHiddenPadding()}px`;
     el.style.boxSizing = 'border-box';
     el.style.width = `${editor.clientWidth}px`; // 스크롤바를 뺀 폭
   }
